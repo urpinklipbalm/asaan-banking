@@ -1,29 +1,20 @@
+// The Admin console screen. All actual business logic (validation,
+// account/transaction changes, persistence) lives in bankservice.cpp -
+// this file only gathers input, calls BankService, and prints the result.
 #include "admin.h"
 #include "ui.h"
 #include "utils.h"
 #include "validation.h"
-#include "fileHandler.h"
+#include "bankservice.h"
 #include <iostream>
-#include <cctype>
-#include <algorithm>
 
 namespace {
-
-// Also caps length so a garbage/pasted long digit string can't overflow
-// std::stol at the call site.
-bool isAllDigits(const std::string& s) {
-    if (s.empty() || s.size() > 9) return false;
-    for (char c : s) {
-        if (!std::isdigit(static_cast<unsigned char>(c))) return false;
-    }
-    return true;
-}
 
 // Prompts for an account number and looks it up. Prints an error and
 // returns -1 if the input isn't numeric or no such account exists.
 int promptSelectAccount(std::vector<Account>& accounts, const std::string& prompt) {
     std::string s = UI::readNonEmptyLine(prompt);
-    if (!isAllDigits(s)) {
+    if (!Validation::isValidAccountNumberString(s)) {
         UI::printError("Account number must be numeric.");
         return -1;
     }
@@ -65,40 +56,10 @@ void openAccount(std::vector<Account>& accounts, std::vector<Transaction>& trans
         if (!Validation::isValidPin(pin)) UI::printError("PIN must be exactly " + std::to_string(PIN_LENGTH) + " digits.");
     } while (!Validation::isValidPin(pin));
 
-    Account acc;
-    acc.accountNumber = Utils::nextAccountNumber();
-    acc.holderName = name;
-    acc.contactPhone = phone;
-    acc.contactAddress = address;
-    // accountTypeFromString() expects the canonical "SAVINGS"/"CURRENT"
-    // form used in the file format; the prompt above accepts either case.
-    std::string typeUpper = typeStr;
-    std::transform(typeUpper.begin(), typeUpper.end(), typeUpper.begin(),
-                    [](unsigned char c) { return std::toupper(c); });
-    acc.type = accountTypeFromString(typeUpper);
-    acc.pinSalt = Utils::generateSalt();
-    acc.pinHash = Utils::hashPin(pin, acc.pinSalt);
-    acc.balance = openingBalance;
-    acc.status = AccountStatus::ACTIVE;
-    acc.lastWithdrawalResetDate = Utils::currentDateString();
-
-    accounts.push_back(acc);
-    FileHandler::saveAllAccounts(accounts);
-
-    // The opening balance is logged as an initial deposit so it shows up
-    // in the account's history like any other financial activity.
-    Transaction t;
-    t.transactionId = Utils::nextTransactionId();
-    t.accountNumber = acc.accountNumber;
-    t.type = TransactionType::DEPOSIT;
-    t.amount = openingBalance;
-    t.category = "opening balance";
-    t.timestamp = Utils::currentDateTimeString();
-    t.resultingBalance = acc.balance;
-    FileHandler::appendTransaction(t);
-    transactions.push_back(t);
-
-    UI::printSuccess("Account created. Account number: " + Utils::formatAccountNumber(acc.accountNumber));
+    long newAccountNumber = 0;
+    BankService::Result r = BankService::openAccount(accounts, transactions, name, phone, address,
+                                                       typeStr, openingBalance, pin, newAccountNumber);
+    if (r.success) UI::printSuccess(r.message); else UI::printError(r.message);
 }
 
 void viewOneAccount(std::vector<Account>& accounts) {
@@ -120,22 +81,11 @@ void editAccount(std::vector<Account>& accounts) {
     Account& acc = accounts[idx];
 
     std::string name = UI::readLine("  New name (Enter to keep \"" + acc.holderName + "\"): ");
-    if (!name.empty()) {
-        if (Validation::isValidName(name)) acc.holderName = name;
-        else UI::printError("Invalid name - keeping the old one.");
-    }
-
     std::string phone = UI::readLine("  New phone (Enter to keep \"" + acc.contactPhone + "\"): ");
-    if (!phone.empty()) {
-        if (Validation::isValidPhone(phone)) acc.contactPhone = phone;
-        else UI::printError("Invalid phone - keeping the old one.");
-    }
-
     std::string address = UI::readLine("  New address (Enter to keep \"" + acc.contactAddress + "\"): ");
-    if (!address.empty()) acc.contactAddress = address;
 
-    FileHandler::saveAllAccounts(accounts);
-    UI::printSuccess("Account details updated.");
+    BankService::Result r = BankService::editAccountDetails(acc, accounts, name, phone, address);
+    if (r.success) UI::printSuccess(r.message); else UI::printError(r.message);
 }
 
 void changeAccountStatus(std::vector<Account>& accounts) {
@@ -152,9 +102,8 @@ void changeAccountStatus(std::vector<Account>& accounts) {
     AccountStatus newStatus = choice == 1 ? AccountStatus::ACTIVE
                              : choice == 2 ? AccountStatus::BLOCKED
                                            : AccountStatus::CLOSED;
-    acc.status = newStatus;
-    FileHandler::saveAllAccounts(accounts);
-    UI::printSuccess("Status updated to " + accountStatusToString(newStatus) + ".");
+    BankService::Result r = BankService::setAccountStatus(acc, accounts, newStatus);
+    if (r.success) UI::printSuccess(r.message); else UI::printError(r.message);
 }
 
 void resetPinAndClearLockout(std::vector<Account>& accounts) {
@@ -169,23 +118,15 @@ void resetPinAndClearLockout(std::vector<Account>& accounts) {
         if (!Validation::isValidPin(newPin)) UI::printError("PIN must be exactly " + std::to_string(PIN_LENGTH) + " digits.");
     } while (!Validation::isValidPin(newPin));
 
-    acc.pinSalt = Utils::generateSalt();
-    acc.pinHash = Utils::hashPin(newPin, acc.pinSalt);
-    acc.failedPinAttempts = 0;
-    FileHandler::saveAllAccounts(accounts);
-    UI::printSuccess("PIN reset and lockout cleared.");
+    BankService::Result r = BankService::resetPinAndClearLockout(acc, accounts, newPin);
+    if (r.success) UI::printSuccess(r.message); else UI::printError(r.message);
 }
 
 void viewAccountHistory(std::vector<Account>& accounts, const std::vector<Transaction>& transactions) {
     UI::printHeader("Transaction History - Single Account");
     int idx = promptSelectAccount(accounts, "  Account number: ");
     if (idx == -1) return;
-
-    std::vector<Transaction> matching;
-    for (const Transaction& t : transactions) {
-        if (t.accountNumber == accounts[idx].accountNumber) matching.push_back(t);
-    }
-    UI::printTransactionsTable(matching);
+    UI::printTransactionsTable(BankService::accountHistory(transactions, accounts[idx].accountNumber));
 }
 
 void viewBankWideHistory(const std::vector<Transaction>& transactions) {
@@ -195,28 +136,12 @@ void viewBankWideHistory(const std::vector<Transaction>& transactions) {
 
 void endOfDaySummary(std::vector<Account>& accounts, const std::vector<Transaction>& transactions) {
     UI::printHeader("End-of-Day Summary");
-    std::string today = Utils::currentDateString();
+    BankService::EndOfDaySummary s = BankService::computeEndOfDaySummary(accounts, transactions);
 
-    double totalDeposits = 0.0;
-    double totalWithdrawals = 0.0;
-    for (const Transaction& t : transactions) {
-        if (t.timestamp.substr(0, 10) != today) continue;
-        if (t.type == TransactionType::DEPOSIT || t.type == TransactionType::TRANSFER_IN) {
-            totalDeposits += t.amount;
-        } else {
-            totalWithdrawals += t.amount;
-        }
-    }
-
-    int activeCount = 0;
-    for (const Account& a : accounts) {
-        if (a.status == AccountStatus::ACTIVE) activeCount++;
-    }
-
-    std::cout << "  Date: " << today << "\n";
-    std::cout << "  Total deposits today:    " << UI::formatCurrency(totalDeposits) << "\n";
-    std::cout << "  Total withdrawals today: " << UI::formatCurrency(totalWithdrawals) << "\n";
-    std::cout << "  Active accounts:         " << activeCount << "\n";
+    std::cout << "  Date: " << s.date << "\n";
+    std::cout << "  Total deposits today:    " << UI::formatCurrency(s.totalDeposits) << "\n";
+    std::cout << "  Total withdrawals today: " << UI::formatCurrency(s.totalWithdrawals) << "\n";
+    std::cout << "  Active accounts:         " << s.activeAccountCount << "\n";
 }
 
 // --- Bonus features left for Adeena (see STATUS.md) ------------------------
@@ -234,7 +159,8 @@ void searchFilterTransactions(std::vector<Transaction>& /*transactions*/) {
 // TODO(Adeena): See STATUS.md, item 2 ("Review locked accounts").
 // List every account where failedPinAttempts >= MAX_PIN_ATTEMPTS (from
 // utils.h) using UI::printAccountsTable, then let the admin pick one and
-// call the existing resetPinAndClearLockout() logic above to unlock it.
+// call BankService::resetPinAndClearLockout() (already implemented above)
+// to unlock it.
 void reviewLockedAccounts(std::vector<Account>& /*accounts*/) {
     UI::printHeader("Review Locked Accounts");
     UI::printInfo("Coming soon - see STATUS.md item 2 for what's left to build here.");
