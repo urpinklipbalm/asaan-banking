@@ -17,6 +17,10 @@ namespace Validation {
 
     bool isValidAccountType(const std::string& s); // "savings" or "current" (case-insensitive)
 
+    // Digits only, 1-9 characters (also protects std::stol at the call
+    // site from overflowing on a garbage/pasted long digit string).
+    bool isValidAccountNumberString(const std::string& s);
+
     // Strict "YYYY-MM-DD" check (4 digits, dash, 2 digits, dash, 2 digits).
     // Used by Admin::searchFilterTransactions for date-range filtering.
     bool isValidDateString(const std::string& s);

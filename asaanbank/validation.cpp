@@ -65,6 +65,14 @@ bool Validation::isValidAccountType(const std::string& s) {
     return lower == "savings" || lower == "current";
 }
 
+bool Validation::isValidAccountNumberString(const std::string& s) {
+    if (s.empty() || s.size() > 9) return false;
+    for (char c : s) {
+        if (!std::isdigit(static_cast<unsigned char>(c))) return false;
+    }
+    return true;
+}
+
 bool Validation::isValidDateString(const std::string& s) {
     if (s.size() != 10) return false;
     for (size_t i = 0; i < s.size(); i++) {

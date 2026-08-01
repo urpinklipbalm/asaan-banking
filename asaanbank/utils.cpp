@@ -41,6 +41,14 @@ int Utils::findAccountIndex(const std::vector<Account>& accounts, long accountNu
     return -1;
 }
 
+void Utils::refreshDailyWithdrawalWindow(Account& acc) {
+    std::string today = currentDateString();
+    if (acc.lastWithdrawalResetDate != today) {
+        acc.todayWithdrawalTotal = 0.0;
+        acc.lastWithdrawalResetDate = today;
+    }
+}
+
 std::string Utils::formatAccountNumber(long accountNumber) {
     std::ostringstream oss;
     oss << std::setw(6) << std::setfill('0') << accountNumber;

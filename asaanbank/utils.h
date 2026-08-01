@@ -25,6 +25,11 @@ namespace Utils {
     // Returns the index of the account with this number, or -1 if none.
     int findAccountIndex(const std::vector<Account>& accounts, long accountNumber);
 
+    // If the account was last touched on an earlier calendar day, its
+    // daily withdrawal counter starts fresh for today. Call this before
+    // any withdraw/transfer check and after a successful login.
+    void refreshDailyWithdrawalWindow(Account& acc);
+
     // Zero-padded 6-digit display form, e.g. 100007 -> "100007".
     std::string formatAccountNumber(long accountNumber);
 
