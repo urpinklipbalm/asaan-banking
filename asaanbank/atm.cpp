@@ -20,8 +20,10 @@ void refreshDailyWithdrawalWindow(Account& acc) {
     }
 }
 
+// Also caps length so a garbage/pasted long digit string can't overflow
+// std::stol at the call site.
 bool isAllDigits(const std::string& s) {
-    if (s.empty()) return false;
+    if (s.empty() || s.size() > 9) return false;
     for (char c : s) {
         if (!std::isdigit(static_cast<unsigned char>(c))) return false;
     }

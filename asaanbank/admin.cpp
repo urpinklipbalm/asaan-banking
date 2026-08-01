@@ -5,11 +5,14 @@
 #include "fileHandler.h"
 #include <iostream>
 #include <cctype>
+#include <algorithm>
 
 namespace {
 
+// Also caps length so a garbage/pasted long digit string can't overflow
+// std::stol at the call site.
 bool isAllDigits(const std::string& s) {
-    if (s.empty()) return false;
+    if (s.empty() || s.size() > 9) return false;
     for (char c : s) {
         if (!std::isdigit(static_cast<unsigned char>(c))) return false;
     }
@@ -67,7 +70,12 @@ void openAccount(std::vector<Account>& accounts, std::vector<Transaction>& trans
     acc.holderName = name;
     acc.contactPhone = phone;
     acc.contactAddress = address;
-    acc.type = accountTypeFromString(typeStr);
+    // accountTypeFromString() expects the canonical "SAVINGS"/"CURRENT"
+    // form used in the file format; the prompt above accepts either case.
+    std::string typeUpper = typeStr;
+    std::transform(typeUpper.begin(), typeUpper.end(), typeUpper.begin(),
+                    [](unsigned char c) { return std::toupper(c); });
+    acc.type = accountTypeFromString(typeUpper);
     acc.pinSalt = Utils::generateSalt();
     acc.pinHash = Utils::hashPin(pin, acc.pinSalt);
     acc.balance = openingBalance;
