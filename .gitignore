@@ -1,0 +1,11 @@
+# Build output
+asaanbank/*.o
+asaanbank/asaanbank
+asaanbank/asaanbank.exe
+
+# Runtime-generated receipts (not source, one file per transaction)
+asaanbank/receipt_*.txt
+
+# OS/editor noise
+.DS_Store
+*.swp
