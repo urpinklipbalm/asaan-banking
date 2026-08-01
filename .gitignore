@@ -9,3 +9,6 @@ asaanbank/receipt_*.txt
 # OS/editor noise
 .DS_Store
 *.swp
+
+# Local Claude Code harness settings (machine-specific, not project source)
+.claude/
