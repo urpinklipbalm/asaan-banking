@@ -8,8 +8,43 @@
 #include "smartsave.h"
 #include "bankservice.h"
 #include <iostream>
+#include <iomanip>
 
 namespace {
+
+// Asks the customer for an optional category; blank input -> "general".
+std::string promptCategory() {
+    std::string category = UI::readLine("  Category (e.g. food, rent, savings - press Enter to skip): ");
+    return category.empty() ? "general" : category;
+}
+
+// Prints the "My Spending" screen: category breakdown + goal progress bar,
+// built from SmartSave::computeSpendingByCategory (pure data, no console
+// dependency - shared with the Qt GUI, which builds its own view from it).
+void printMySpendingReport(const Account& acc, const std::vector<Transaction>& all) {
+    UI::printHeader("My Spending");
+
+    std::vector<SmartSave::CategoryTotal> totals = SmartSave::computeSpendingByCategory(all, acc.accountNumber);
+    if (totals.empty()) {
+        UI::printInfo("No spending recorded yet.");
+    } else {
+        for (const SmartSave::CategoryTotal& ct : totals) {
+            std::cout << "  " << std::left << std::setw(14) << ct.category
+                       << Utils::formatCurrency(ct.totalAmount)
+                       << "  (" << ct.count << " transaction" << (ct.count == 1 ? "" : "s") << ")\n";
+        }
+    }
+
+    std::cout << "\n";
+    if (acc.goalName.empty()) {
+        UI::printInfo("No savings goal set yet. Set one from the SmartSave menu.");
+    } else {
+        std::cout << "  Goal: " << acc.goalName << "  ("
+                   << Utils::formatCurrency(acc.goalSaved) << " / "
+                   << Utils::formatCurrency(acc.goalTarget) << ")\n";
+        UI::printProgressBar(acc.goalSaved, acc.goalTarget);
+    }
+}
 
 // Prompts for account number + PIN, applying the lockout rule (retrying
 // within this call if the PIN is wrong but attempts remain). Returns the
@@ -40,7 +75,7 @@ void checkBalance(const Account& acc) {
 void doDeposit(Account& acc, std::vector<Account>& accounts, std::vector<Transaction>& transactions) {
     UI::printHeader("Deposit");
     double amount = UI::readPositiveAmount("  Amount to deposit: ");
-    std::string category = SmartSave::promptCategory();
+    std::string category = promptCategory();
 
     BankService::Result r = BankService::deposit(acc, accounts, transactions, amount, category);
     if (r.success) UI::printSuccess(r.message); else UI::printError(r.message);
@@ -49,7 +84,7 @@ void doDeposit(Account& acc, std::vector<Account>& accounts, std::vector<Transac
 void doWithdraw(Account& acc, std::vector<Account>& accounts, std::vector<Transaction>& transactions) {
     UI::printHeader("Withdraw");
     double amount = UI::readPositiveAmount("  Amount to withdraw: ");
-    std::string category = SmartSave::promptCategory();
+    std::string category = promptCategory();
 
     BankService::Result r = BankService::withdraw(acc, accounts, transactions, amount, category, false);
     if (!r.success && r.needsConfirmation) {
@@ -72,7 +107,7 @@ void doTransfer(Account& source, std::vector<Account>& accounts, std::vector<Tra
     }
     long destNum = std::stol(destStr);
     double amount = UI::readPositiveAmount("  Amount to transfer: ");
-    std::string category = SmartSave::promptCategory();
+    std::string category = promptCategory();
 
     BankService::Result r = BankService::transfer(source, accounts, transactions, destNum, amount, category, false);
     if (!r.success && r.needsConfirmation) {
@@ -144,7 +179,7 @@ void runSession(Account& acc, std::vector<Account>& accounts, std::vector<Transa
             case 5: miniStatement(acc, transactions); break;
             case 6: changePin(acc, accounts); break;
             case 7: smartSaveSetGoal(acc, accounts); break;
-            case 8: SmartSave::showMySpendingReport(acc, transactions); break;
+            case 8: printMySpendingReport(acc, transactions); break;
             case 9: sessionActive = false; UI::printInfo("Logged out. Thank you for banking with us!"); break;
         }
         if (sessionActive) UI::pauseForEnter();

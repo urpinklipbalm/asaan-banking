@@ -2,6 +2,11 @@
 // system. Lets a customer tag what a transaction was for, track one
 // savings goal, and see a simple spending report built entirely from data
 // the system already records.
+//
+// This module is pure data logic - no console I/O - so it's shared as-is
+// by both the console app and the Qt GUI. Console-only presentation (the
+// category prompt, the printed spending report) lives in atm.cpp; the GUI
+// builds its own widgets from the data functions below.
 #pragma once
 #include <string>
 #include <vector>
@@ -9,9 +14,6 @@
 #include "transaction.h"
 
 namespace SmartSave {
-    // Asks the customer for an optional category; blank input -> "general".
-    std::string promptCategory();
-
     // Sets a new goal (replaces any existing one, resets progress to 0).
     void setGoal(Account& acc, const std::string& name, double target);
 
@@ -32,7 +34,4 @@ namespace SmartSave {
     // Breaks down this account's transactions by category.
     std::vector<CategoryTotal> computeSpendingByCategory(const std::vector<Transaction>& all,
                                                           long accountNumber);
-
-    // Prints the "My Spending" screen: category breakdown + goal progress bar.
-    void showMySpendingReport(const Account& acc, const std::vector<Transaction>& all);
 }

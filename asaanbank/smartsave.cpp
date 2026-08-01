@@ -1,13 +1,5 @@
 #include "smartsave.h"
-#include "ui.h"
 #include "utils.h"
-#include <iostream>
-#include <iomanip>
-
-std::string SmartSave::promptCategory() {
-    std::string category = UI::readLine("  Category (e.g. food, rent, savings - press Enter to skip): ");
-    return category.empty() ? "general" : category;
-}
 
 void SmartSave::setGoal(Account& acc, const std::string& name, double target) {
     acc.goalName = name;
@@ -48,29 +40,4 @@ std::vector<SmartSave::CategoryTotal> SmartSave::computeSpendingByCategory(
         }
     }
     return totals;
-}
-
-void SmartSave::showMySpendingReport(const Account& acc, const std::vector<Transaction>& all) {
-    UI::printHeader("My Spending");
-
-    std::vector<CategoryTotal> totals = computeSpendingByCategory(all, acc.accountNumber);
-    if (totals.empty()) {
-        UI::printInfo("No spending recorded yet.");
-    } else {
-        for (const CategoryTotal& ct : totals) {
-            std::cout << "  " << std::left << std::setw(14) << ct.category
-                       << Utils::formatCurrency(ct.totalAmount)
-                       << "  (" << ct.count << " transaction" << (ct.count == 1 ? "" : "s") << ")\n";
-        }
-    }
-
-    std::cout << "\n";
-    if (acc.goalName.empty()) {
-        UI::printInfo("No savings goal set yet. Set one from the SmartSave menu.");
-    } else {
-        std::cout << "  Goal: " << acc.goalName << "  ("
-                   << Utils::formatCurrency(acc.goalSaved) << " / "
-                   << Utils::formatCurrency(acc.goalTarget) << ")\n";
-        UI::printProgressBar(acc.goalSaved, acc.goalTarget);
-    }
 }
