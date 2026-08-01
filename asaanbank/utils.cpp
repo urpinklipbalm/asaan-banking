@@ -1,0 +1,115 @@
+#include "utils.h"
+#include <algorithm>
+#include <ctime>
+#include <sstream>
+#include <iomanip>
+#include <random>
+#include <cctype>
+
+namespace {
+    long g_nextAccountNumber = 100000;
+    long g_nextTransactionId = 1;
+}
+
+void Utils::initIdCounters(const std::vector<Account>& accounts,
+                            const std::vector<Transaction>& transactions) {
+    long maxAccountNumber = 99999; // so the first generated one is 100000
+    for (const Account& a : accounts) {
+        if (a.accountNumber > maxAccountNumber) maxAccountNumber = a.accountNumber;
+    }
+    g_nextAccountNumber = maxAccountNumber + 1;
+
+    long maxTransactionId = 0; // so the first generated one is 1
+    for (const Transaction& t : transactions) {
+        if (t.transactionId > maxTransactionId) maxTransactionId = t.transactionId;
+    }
+    g_nextTransactionId = maxTransactionId + 1;
+}
+
+long Utils::nextAccountNumber() {
+    return g_nextAccountNumber++;
+}
+
+long Utils::nextTransactionId() {
+    return g_nextTransactionId++;
+}
+
+int Utils::findAccountIndex(const std::vector<Account>& accounts, long accountNumber) {
+    for (size_t i = 0; i < accounts.size(); i++) {
+        if (accounts[i].accountNumber == accountNumber) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+std::string Utils::formatAccountNumber(long accountNumber) {
+    std::ostringstream oss;
+    oss << std::setw(6) << std::setfill('0') << accountNumber;
+    return oss.str();
+}
+
+std::string Utils::currentDateString() {
+    std::time_t now = std::time(nullptr);
+    std::tm local{};
+#ifdef _WIN32
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+    std::ostringstream oss;
+    oss << std::put_time(&local, "%Y-%m-%d");
+    return oss.str();
+}
+
+std::string Utils::currentDateTimeString() {
+    std::time_t now = std::time(nullptr);
+    std::tm local{};
+#ifdef _WIN32
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+    std::ostringstream oss;
+    oss << std::put_time(&local, "%Y-%m-%d %H:%M:%S");
+    return oss.str();
+}
+
+std::string Utils::trim(const std::string& s) {
+    size_t start = 0;
+    while (start < s.size() && std::isspace(static_cast<unsigned char>(s[start]))) start++;
+    size_t end = s.size();
+    while (end > start && std::isspace(static_cast<unsigned char>(s[end - 1]))) end--;
+    return s.substr(start, end - start);
+}
+
+std::string Utils::generateSalt() {
+    static std::random_device rd;
+    static std::mt19937 gen(rd());
+    static const char hexChars[] = "0123456789abcdef";
+    std::uniform_int_distribution<int> dist(0, 15);
+    std::string salt;
+    for (int i = 0; i < 6; i++) salt += hexChars[dist(gen)];
+    return salt;
+}
+
+// Salted polynomial rolling hash with an avalanche mixing step. This is a
+// one-way transformation appropriate for course scope (it satisfies "never
+// store the PIN as plain text") — it is NOT cryptographically secure and
+// should never be used to protect anything beyond a 4-digit classroom PIN.
+std::string Utils::hashPin(const std::string& pin, const std::string& salt) {
+    std::string combined = salt + pin;
+    unsigned long long h = 5381;
+    for (unsigned char c : combined) {
+        h = h * 131ULL + c;
+    }
+    h ^= (h >> 17);
+    h *= 0xA24BAED4963EE407ULL;
+    h ^= (h >> 15);
+
+    std::ostringstream oss;
+    oss << std::hex << std::setw(16) << std::setfill('0') << h;
+    return oss.str();
+}
+
+bool Utils::verifyPin(const std::string& pin, const std::string& salt, const std::string& expectedHash) {
+    return hashPin(pin, salt) == expectedHash;
+}
