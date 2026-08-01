@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <sstream>
 #include <limits>
+#include <cstdlib>
 
 #ifdef _WIN32
     #include <conio.h>
@@ -26,6 +27,19 @@ namespace {
     const std::string BLUE    = "\033[34m";
     const std::string MAGENTA = "\033[35m";
     const std::string CYAN    = "\033[36m";
+
+    // If stdin has been closed (EOF), every getline()/get() call below
+    // returns instantly with empty input forever. Without this check, any
+    // "keep re-prompting until valid" loop (menu choice, confirm, amount
+    // entry, etc.) would spin infinitely instead of failing validation
+    // once. Exiting cleanly here is the only sane behavior for a console
+    // app with no more input to read.
+    void exitIfInputEnded() {
+        if (std::cin.eof()) {
+            std::cout << "\n\nNo more input to read - exiting.\n";
+            std::exit(0);
+        }
+    }
 
     std::string statusColor(AccountStatus s) {
         switch (s) {
@@ -105,8 +119,11 @@ int UI::readMenuChoice(int minVal, int maxVal) {
         std::cout << "  Enter choice (" << minVal << "-" << maxVal << "): ";
         std::string line;
         std::getline(std::cin, line);
+        exitIfInputEnded();
         line = Utils::trim(line);
-        bool numeric = !line.empty();
+        // Cap the length before parsing so a long numeric string (e.g. a
+        // phone number typed into the wrong prompt) can't overflow stoi.
+        bool numeric = !line.empty() && line.size() <= 6;
         for (char c : line) {
             if (!std::isdigit(static_cast<unsigned char>(c))) { numeric = false; break; }
         }
@@ -123,6 +140,7 @@ std::string UI::readLine(const std::string& prompt) {
     std::cout << prompt;
     std::string line;
     std::getline(std::cin, line);
+    exitIfInputEnded();
     return Utils::trim(line);
 }
 
@@ -164,8 +182,11 @@ std::string UI::readMaskedInput(const std::string& prompt) {
     newt.c_lflag &= ~(ICANON | ECHO); // keep ISIG enabled so Ctrl+C still works
     tcsetattr(STDIN_FILENO, TCSANOW, &newt);
 
+    // Read through std::cin (not a raw fd read()) so this shares the same
+    // stream buffer as the getline()-based prompts elsewhere - mixing a
+    // raw read() with std::cin here would risk the two desyncing.
     char ch;
-    while (read(STDIN_FILENO, &ch, 1) == 1 && ch != '\n') {
+    while (std::cin.get(ch) && ch != '\n') {
         if (ch == 127 || ch == 8) { // backspace/delete
             if (!input.empty()) { input.pop_back(); std::cout << "\b \b" << std::flush; }
         } else {
@@ -174,6 +195,7 @@ std::string UI::readMaskedInput(const std::string& prompt) {
         }
     }
     tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
+    exitIfInputEnded();
 #endif
     std::cout << std::endl;
     return input;
