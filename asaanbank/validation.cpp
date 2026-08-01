@@ -36,7 +36,9 @@ bool Validation::isValidPin(const std::string& pin) {
 
 bool Validation::isValidAmountString(const std::string& s, double& outAmount) {
     std::string trimmed = Utils::trim(s);
-    if (trimmed.empty()) return false;
+    // 15 digits is far beyond any realistic bank amount; rejecting longer
+    // input here keeps std::stod below from ever overflowing.
+    if (trimmed.empty() || trimmed.size() > 15) return false;
 
     int digitCount = 0;
     int dotCount = 0;
