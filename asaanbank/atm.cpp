@@ -34,7 +34,7 @@ int loginFlow(std::vector<Account>& accounts) {
 
 void checkBalance(const Account& acc) {
     UI::printHeader("Balance");
-    std::cout << "  Current balance: " << UI::formatCurrency(acc.balance) << "\n";
+    std::cout << "  Current balance: " << Utils::formatCurrency(acc.balance) << "\n";
 }
 
 void doDeposit(Account& acc, std::vector<Account>& accounts, std::vector<Transaction>& transactions) {
@@ -105,8 +105,8 @@ void smartSaveSetGoal(Account& acc, std::vector<Account>& accounts) {
     UI::printHeader("Set Savings Goal");
     if (!acc.goalName.empty()) {
         UI::printInfo("Current goal: " + acc.goalName + " (" +
-                       UI::formatCurrency(acc.goalSaved) + " / " +
-                       UI::formatCurrency(acc.goalTarget) + ")");
+                       Utils::formatCurrency(acc.goalSaved) + " / " +
+                       Utils::formatCurrency(acc.goalTarget) + ")");
         if (!UI::confirm("  Replace it with a new goal?")) return;
     }
     std::string name = UI::readNonEmptyLine("  Goal name (e.g. Laptop Fund): ");

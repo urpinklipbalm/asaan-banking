@@ -32,7 +32,6 @@ namespace UI {
     bool confirm(const std::string& question);       // re-prompts until y/n
     void pauseForEnter();
 
-    std::string formatCurrency(double amount);        // "Rs. 12,345.00"
     void printProgressBar(double current, double target, int widthChars = 30);
 
     void printAccountsTable(const std::vector<Account>& accounts);

@@ -121,3 +121,26 @@ std::string Utils::hashPin(const std::string& pin, const std::string& salt) {
 bool Utils::verifyPin(const std::string& pin, const std::string& salt, const std::string& expectedHash) {
     return hashPin(pin, salt) == expectedHash;
 }
+
+std::string Utils::formatCurrency(double amount) {
+    bool negative = amount < 0;
+    if (negative) amount = -amount;
+
+    std::ostringstream oss;
+    oss << std::fixed << std::setprecision(2) << amount;
+    std::string numStr = oss.str();
+
+    std::string wholePart = numStr.substr(0, numStr.find('.'));
+    std::string decimalPart = numStr.substr(numStr.find('.'));
+
+    // Insert a comma every 3 digits from the right, e.g. "1234567" -> "1,234,567".
+    std::string grouped;
+    int count = 0;
+    for (int i = static_cast<int>(wholePart.size()) - 1; i >= 0; i--) {
+        grouped = wholePart[i] + grouped;
+        count++;
+        if (count % 3 == 0 && i != 0) grouped = "," + grouped;
+    }
+
+    return std::string("Rs. ") + (negative ? "-" : "") + grouped + decimalPart;
+}

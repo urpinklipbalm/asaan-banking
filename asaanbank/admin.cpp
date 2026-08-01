@@ -139,8 +139,8 @@ void endOfDaySummary(std::vector<Account>& accounts, const std::vector<Transacti
     BankService::EndOfDaySummary s = BankService::computeEndOfDaySummary(accounts, transactions);
 
     std::cout << "  Date: " << s.date << "\n";
-    std::cout << "  Total deposits today:    " << UI::formatCurrency(s.totalDeposits) << "\n";
-    std::cout << "  Total withdrawals today: " << UI::formatCurrency(s.totalWithdrawals) << "\n";
+    std::cout << "  Total deposits today:    " << Utils::formatCurrency(s.totalDeposits) << "\n";
+    std::cout << "  Total withdrawals today: " << Utils::formatCurrency(s.totalWithdrawals) << "\n";
     std::cout << "  Active accounts:         " << s.activeAccountCount << "\n";
 }
 

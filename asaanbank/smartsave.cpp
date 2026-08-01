@@ -59,7 +59,7 @@ void SmartSave::showMySpendingReport(const Account& acc, const std::vector<Trans
     } else {
         for (const CategoryTotal& ct : totals) {
             std::cout << "  " << std::left << std::setw(14) << ct.category
-                       << UI::formatCurrency(ct.totalAmount)
+                       << Utils::formatCurrency(ct.totalAmount)
                        << "  (" << ct.count << " transaction" << (ct.count == 1 ? "" : "s") << ")\n";
         }
     }
@@ -69,8 +69,8 @@ void SmartSave::showMySpendingReport(const Account& acc, const std::vector<Trans
         UI::printInfo("No savings goal set yet. Set one from the SmartSave menu.");
     } else {
         std::cout << "  Goal: " << acc.goalName << "  ("
-                   << UI::formatCurrency(acc.goalSaved) << " / "
-                   << UI::formatCurrency(acc.goalTarget) << ")\n";
+                   << Utils::formatCurrency(acc.goalSaved) << " / "
+                   << Utils::formatCurrency(acc.goalTarget) << ")\n";
         UI::printProgressBar(acc.goalSaved, acc.goalTarget);
     }
 }

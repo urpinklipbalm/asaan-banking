@@ -219,29 +219,6 @@ void UI::pauseForEnter() {
     std::getline(std::cin, discard);
 }
 
-std::string UI::formatCurrency(double amount) {
-    bool negative = amount < 0;
-    if (negative) amount = -amount;
-
-    std::ostringstream oss;
-    oss << std::fixed << std::setprecision(2) << amount;
-    std::string numStr = oss.str();
-
-    std::string wholePart = numStr.substr(0, numStr.find('.'));
-    std::string decimalPart = numStr.substr(numStr.find('.'));
-
-    // Insert a comma every 3 digits from the right, e.g. "1234567" -> "1,234,567".
-    std::string grouped;
-    int count = 0;
-    for (int i = static_cast<int>(wholePart.size()) - 1; i >= 0; i--) {
-        grouped = wholePart[i] + grouped;
-        count++;
-        if (count % 3 == 0 && i != 0) grouped = "," + grouped;
-    }
-
-    return std::string("Rs. ") + (negative ? "-" : "") + grouped + decimalPart;
-}
-
 void UI::printProgressBar(double current, double target, int widthChars) {
     double percent = 0.0;
     if (target > 0.0) percent = (current / target) * 100.0;
@@ -272,7 +249,7 @@ void UI::printAccountsTable(const std::vector<Account>& accounts) {
         std::cout << std::left << std::setw(10) << Utils::formatAccountNumber(a.accountNumber)
                    << std::setw(22) << a.holderName
                    << std::setw(10) << accountTypeToString(a.type)
-                   << std::right << std::setw(16) << formatCurrency(a.balance)
+                   << std::right << std::setw(16) << Utils::formatCurrency(a.balance)
                    << "   " << statusColor(a.status) << std::left
                    << accountStatusToString(a.status) << RESET << "\n";
     }
@@ -296,10 +273,10 @@ void UI::printTransactionsTable(const std::vector<Transaction>& transactions) {
         std::cout << std::left << std::setw(6) << t.transactionId
                    << std::setw(10) << Utils::formatAccountNumber(t.accountNumber)
                    << std::setw(14) << transactionTypeToString(t.type)
-                   << std::right << std::setw(14) << formatCurrency(t.amount)
+                   << std::right << std::setw(14) << Utils::formatCurrency(t.amount)
                    << "  " << std::left << std::setw(12) << t.category
                    << std::setw(20) << t.timestamp
-                   << std::right << std::setw(14) << formatCurrency(t.resultingBalance)
+                   << std::right << std::setw(14) << Utils::formatCurrency(t.resultingBalance)
                    << "\n";
     }
 }

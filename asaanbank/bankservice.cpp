@@ -4,7 +4,6 @@
 #include "fileHandler.h"
 #include "smartsave.h"
 #include "receipts.h"
-#include "ui.h" // for UI::formatCurrency - a pure string formatter, no console I/O
 #include <algorithm>
 #include <cctype>
 
@@ -61,8 +60,8 @@ Result BankService::deposit(Account& acc, std::vector<Account>& accounts,
     transactions.push_back(t);
     Receipts::writeReceipt(t, acc);
 
-    return {true, "Deposited " + UI::formatCurrency(amount) +
-                       ". New balance: " + UI::formatCurrency(acc.balance), false};
+    return {true, "Deposited " + Utils::formatCurrency(amount) +
+                       ". New balance: " + Utils::formatCurrency(acc.balance), false};
 }
 
 Result BankService::withdraw(Account& acc, std::vector<Account>& accounts,
@@ -78,12 +77,12 @@ Result BankService::withdraw(Account& acc, std::vector<Account>& accounts,
         double remaining = DAILY_WITHDRAWAL_LIMIT - acc.todayWithdrawalTotal;
         if (remaining < 0) remaining = 0;
         return {false, "This exceeds the daily withdrawal limit. Remaining today: " +
-                            UI::formatCurrency(remaining), false};
+                            Utils::formatCurrency(remaining), false};
     }
 
     if (!confirmLarge && SmartSave::isLargeWithdrawal(amount, acc.balance)) {
-        return {false, "That's a large withdrawal - " + UI::formatCurrency(amount) +
-                            " out of your " + UI::formatCurrency(acc.balance) + " balance.", true};
+        return {false, "That's a large withdrawal - " + Utils::formatCurrency(amount) +
+                            " out of your " + Utils::formatCurrency(acc.balance) + " balance.", true};
     }
 
     acc.balance -= amount;
@@ -103,8 +102,8 @@ Result BankService::withdraw(Account& acc, std::vector<Account>& accounts,
     transactions.push_back(t);
     Receipts::writeReceipt(t, acc);
 
-    return {true, "Withdrew " + UI::formatCurrency(amount) +
-                       ". New balance: " + UI::formatCurrency(acc.balance), false};
+    return {true, "Withdrew " + Utils::formatCurrency(amount) +
+                       ". New balance: " + Utils::formatCurrency(acc.balance), false};
 }
 
 Result BankService::transfer(Account& source, std::vector<Account>& accounts,
@@ -129,8 +128,8 @@ Result BankService::transfer(Account& source, std::vector<Account>& accounts,
     }
 
     if (!confirmLarge && SmartSave::isLargeWithdrawal(amount, source.balance)) {
-        return {false, "That's a large transfer - " + UI::formatCurrency(amount) +
-                            " out of your " + UI::formatCurrency(source.balance) + " balance.", true};
+        return {false, "That's a large transfer - " + Utils::formatCurrency(amount) +
+                            " out of your " + Utils::formatCurrency(source.balance) + " balance.", true};
     }
 
     source.balance -= amount;
@@ -170,9 +169,9 @@ Result BankService::transfer(Account& source, std::vector<Account>& accounts,
     Receipts::writeReceipt(outTxn, source);
     Receipts::writeReceipt(inTxn, dest);
 
-    return {true, "Transferred " + UI::formatCurrency(amount) + " to account " +
+    return {true, "Transferred " + Utils::formatCurrency(amount) + " to account " +
                        Utils::formatAccountNumber(dest.accountNumber) +
-                       ". New balance: " + UI::formatCurrency(source.balance), false};
+                       ". New balance: " + Utils::formatCurrency(source.balance), false};
 }
 
 Result BankService::changePin(Account& acc, std::vector<Account>& accounts,

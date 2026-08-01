@@ -38,6 +38,10 @@ namespace Utils {
 
     std::string trim(const std::string& s);
 
+    // "Rs. 12,345.00" - a pure string formatter (no I/O), shared by the
+    // console UI, BankService result messages, and the Qt GUI alike.
+    std::string formatCurrency(double amount);
+
     // PIN hashing: a salted, dependency-free hash. Not cryptographic
     // security, but the PIN itself is never stored or logged anywhere.
     std::string generateSalt();
