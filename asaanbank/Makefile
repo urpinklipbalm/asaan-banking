@@ -1,6 +1,6 @@
 CXX := g++
 CXXFLAGS := -std=c++17 -Wall -Wextra -g
-SRC := main.cpp fileHandler.cpp validation.cpp ui.cpp utils.cpp admin.cpp atm.cpp smartsave.cpp receipts.cpp
+SRC := main.cpp account.cpp transaction.cpp fileHandler.cpp validation.cpp ui.cpp utils.cpp admin.cpp atm.cpp smartsave.cpp receipts.cpp
 OBJ := $(SRC:.cpp=.o)
 TARGET := asaanbank
 
