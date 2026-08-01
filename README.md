@@ -30,8 +30,8 @@ demo dataset is already seeded there - see **Demo accounts** below.
 |-------------|--------------|---------|------|--------------|---------------------------------|
 | 100000      | Asma Imran   | Savings | 1234 | Rs. 17,000   | Has a "Laptop Fund" savings goal (Rs. 5,000 / Rs. 150,000 saved so far) |
 | 100001      | Adeena Reham | Current | 5678 | Rs. 27,000   | Received a transfer from 100000 |
-| 100002      | Ali Raza     | Savings | 4321 | Rs. 10,000   |                                  |
-| 100003      | Sara Khan    | Current | 1122 | Rs. 50,000   |                                  |
+| 100002      | Ahmed Chaudhry | Savings | 4321 | Rs. 10,000   |                                |
+| 100003      | Emaan Khurram  | Current | 1122 | Rs. 50,000   |                                |
 
 Log into the ATM with any of these to see deposits, a withdrawal, a transfer, and a SmartSave
 goal already in the transaction history.
