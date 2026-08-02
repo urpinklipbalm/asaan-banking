@@ -142,6 +142,13 @@ void endOfDaySummary(std::vector<Account>& accounts, const std::vector<Transacti
     std::cout << "  Total deposits today:    " << Utils::formatCurrency(s.totalDeposits) << "\n";
     std::cout << "  Total withdrawals today: " << Utils::formatCurrency(s.totalWithdrawals) << "\n";
     std::cout << "  Active accounts:         " << s.activeAccountCount << "\n";
+
+    std::cout << "\n  By account type:\n";
+    std::cout << "                Money In        Money Out\n";
+    std::cout << "  Savings       " << Utils::formatCurrency(s.byTypeMatrix[0][0])
+               << "        " << Utils::formatCurrency(s.byTypeMatrix[0][1]) << "\n";
+    std::cout << "  Current       " << Utils::formatCurrency(s.byTypeMatrix[1][0])
+               << "        " << Utils::formatCurrency(s.byTypeMatrix[1][1]) << "\n";
 }
 
 // --- Bonus features left for Adeena (see STATUS.md) ------------------------

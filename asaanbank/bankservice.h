@@ -82,6 +82,12 @@ struct EndOfDaySummary {
     double totalDeposits = 0.0;
     double totalWithdrawals = 0.0;
     int activeAccountCount = 0;
+
+    // Today's money-in/money-out, broken down by account type. A plain
+    // 2-D array: row = AccountType (0=SAVINGS, 1=CURRENT), column = 0 for
+    // money in, 1 for money out. Fixed, known dimensions, so a real
+    // matrix rather than a vector<vector<>> fits naturally here.
+    double byTypeMatrix[2][2] = {{0.0, 0.0}, {0.0, 0.0}};
 };
 EndOfDaySummary computeEndOfDaySummary(const std::vector<Account>& accounts,
                                         const std::vector<Transaction>& transactions);

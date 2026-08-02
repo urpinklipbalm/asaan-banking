@@ -9,6 +9,21 @@
 namespace {
     long g_nextAccountNumber = 100000;
     long g_nextTransactionId = 1;
+
+    // Recursive binary search over accounts[low..high]. Valid because
+    // accounts are always in ascending accountNumber order: new accounts
+    // always get the next-highest number (see nextAccountNumber below),
+    // and the file is rewritten in vector order on every save, so the
+    // on-disk order matches creation order too.
+    int binarySearchAccounts(const std::vector<Account>& accounts, long target, int low, int high) {
+        if (low > high) return -1; // base case: search space is empty, not found
+        int mid = low + (high - low) / 2;
+        if (accounts[mid].accountNumber == target) return mid;      // base case: found it
+        if (accounts[mid].accountNumber < target) {
+            return binarySearchAccounts(accounts, target, mid + 1, high); // recurse right half
+        }
+        return binarySearchAccounts(accounts, target, low, mid - 1);      // recurse left half
+    }
 }
 
 void Utils::initIdCounters(const std::vector<Account>& accounts,
@@ -35,10 +50,7 @@ long Utils::nextTransactionId() {
 }
 
 int Utils::findAccountIndex(const std::vector<Account>& accounts, long accountNumber) {
-    for (size_t i = 0; i < accounts.size(); i++) {
-        if (accounts[i].accountNumber == accountNumber) return static_cast<int>(i);
-    }
-    return -1;
+    return binarySearchAccounts(accounts, accountNumber, 0, static_cast<int>(accounts.size()) - 1);
 }
 
 void Utils::refreshDailyWithdrawalWindow(Account& acc) {

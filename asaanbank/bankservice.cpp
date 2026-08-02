@@ -316,10 +316,20 @@ BankService::EndOfDaySummary BankService::computeEndOfDaySummary(
 
     for (const Transaction& t : transactions) {
         if (t.timestamp.substr(0, 10) != summary.date) continue;
-        if (t.type == TransactionType::DEPOSIT || t.type == TransactionType::TRANSFER_IN) {
+        bool isMoneyIn = t.type == TransactionType::DEPOSIT || t.type == TransactionType::TRANSFER_IN;
+        if (isMoneyIn) {
             summary.totalDeposits += t.amount;
         } else {
             summary.totalWithdrawals += t.amount;
+        }
+
+        // Same transaction, cross-tabulated into the matrix by the
+        // owning account's type (row) and money-in/money-out (column).
+        int accIdx = Utils::findAccountIndex(accounts, t.accountNumber);
+        if (accIdx != -1) {
+            int row = static_cast<int>(accounts[accIdx].type); // SAVINGS=0, CURRENT=1
+            int col = isMoneyIn ? 0 : 1;
+            summary.byTypeMatrix[row][col] += t.amount;
         }
     }
 

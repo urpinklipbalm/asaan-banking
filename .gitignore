@@ -2,6 +2,8 @@
 asaanbank/*.o
 asaanbank/asaanbank
 asaanbank/asaanbank.exe
+asaanbank/asaanbank_gui
+asaanbank/gui/build/
 
 # Runtime-generated receipts (not source, one file per transaction)
 asaanbank/receipt_*.txt

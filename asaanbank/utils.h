@@ -23,6 +23,9 @@ namespace Utils {
     long nextTransactionId();
 
     // Returns the index of the account with this number, or -1 if none.
+    // Implemented as a recursive binary search - accounts are always kept
+    // sorted ascending by accountNumber (see nextAccountNumber below), so
+    // this is safe and O(log n) instead of a linear scan.
     int findAccountIndex(const std::vector<Account>& accounts, long accountNumber);
 
     // If the account was last touched on an earlier calendar day, its
