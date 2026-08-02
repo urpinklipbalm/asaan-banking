@@ -5,9 +5,12 @@ ever disagrees with what you see in the source, trust the source and ping Asma.
 
 ## 1. Project status at a glance
 
-**The core system is fully working end-to-end.** You can clone this repo, run `make run` in
-`asaanbank/`, and use every required Admin and ATM feature plus SmartSave right now - nothing
-required is stubbed or missing.
+**The core system is fully working end-to-end, in two front ends.** You can clone this repo,
+run `make run` in `asaanbank/` for the required console app, and use every required Admin and
+ATM feature plus SmartSave right now - nothing required is stubbed or missing. There's also a
+bonus Qt desktop GUI (`asaanbank/gui/`, see README for build steps) that calls the exact same
+`BankService::*` functions and reads/writes the exact same data files, so it's never out of sync
+with the console app and never duplicates a business rule.
 
 | Feature | Status |
 |---|---|
@@ -23,6 +26,8 @@ required is stubbed or missing.
 | Bonus: transaction search/filter by category & date | **TODO(Adeena)** - item 1 below |
 | Bonus: admin review workflow for locked accounts | **TODO(Adeena)** - item 2 below |
 | Bonus: receipt file generation | **TODO(Adeena)** - item 3 below |
+| Bonus: GUI version (Qt desktop app) | Done - `asaanbank/gui/` |
+| Extra: recursion (recursive binary search), a manual sort, a 2-D array matrix | Done - see [FOCP_CONCEPTS.md](FOCP_CONCEPTS.md) |
 
 ## 2. What's fully implemented
 
@@ -30,8 +35,10 @@ required is stubbed or missing.
   `Transaction`) plus enum-to-string helpers used everywhere else.
 - **`utils.h`/`.cpp`** - current date/time, unique account number & transaction ID generation
   (derived from the max ID already on file, so it stays correct across restarts), the salted PIN
-  hashing functions, string trimming, and the shared business-rule constants (`PIN_LENGTH`,
-  `MAX_PIN_ATTEMPTS`, `DAILY_WITHDRAWAL_LIMIT`, `LARGE_WITHDRAWAL_PERCENT`).
+  hashing functions, string trimming, currency formatting, and the shared business-rule constants
+  (`PIN_LENGTH`, `MAX_PIN_ATTEMPTS`, `DAILY_WITHDRAWAL_LIMIT`, `LARGE_WITHDRAWAL_PERCENT`).
+  `findAccountIndex` is a recursive binary search (accounts are always kept sorted by account
+  number), not a linear scan.
 - **`validation.h`/`.cpp`** - name/phone/PIN/amount/account-type/date validation, shared by both
   Admin and ATM.
 - **`ui.h`/`.cpp`** - everything on screen: the banner, colored success/error/warning/info
@@ -42,18 +49,29 @@ required is stubbed or missing.
   backslash-escaped so free-text fields can contain spaces/commas). `accounts.txt` is rewritten
   after every change; `transactions.txt` is append-only. Malformed lines are skipped with a
   warning instead of crashing.
-- **`atm.h`/`.cpp`** - the whole ATM module: login with lockout, deposit, withdraw (daily limit +
-  large-withdrawal confirmation), transfer (as two linked transaction records), mini statement,
-  change PIN, and the SmartSave menu hooks.
-- **`smartsave.h`/`.cpp`** - category prompting, goal setting/tracking, the category-spending
-  breakdown, and the large-withdrawal check.
-- **`admin.h`/`.cpp`** - account open/view/edit/status-change, PIN reset + lockout clear,
-  per-account and bank-wide transaction history, and the end-of-day summary. (Also contains the
-  three TODO stubs described below.)
+- **`bankservice.h`/`.cpp`** - every actual business operation (deposit, withdraw, transfer,
+  change PIN, set goal, open/edit/status/PIN-reset an account, end-of-day summary, history) with
+  no console or Qt code in it at all - just validation, the change itself, and persisting it.
+  Both `atm.cpp`/`admin.cpp` (console) and everything in `gui/` call these same functions, so a
+  business rule only ever exists in one place. `computeEndOfDaySummary` also fills in a
+  `double byTypeMatrix[2][2]` - today's activity cross-tabulated by account type - see
+  [FOCP_CONCEPTS.md](FOCP_CONCEPTS.md).
+- **`atm.h`/`.cpp`** - the ATM console screen: gathers input, calls `BankService`, prints the
+  result. Login retry loop, the SmartSave category prompt, and the "My Spending" report display
+  live here (the data behind them is in `smartsave.h`/`.cpp`).
+- **`smartsave.h`/`.cpp`** - pure data logic, no I/O: goal setting/tracking, the large-withdrawal
+  check, and the category-spending breakdown (sorted biggest-first with a manual selection sort).
+- **`admin.h`/`.cpp`** - the Admin console screen: gathers input, calls `BankService`, prints the
+  result. (Also contains the three TODO stubs described below.)
 - **`main.cpp`** - startup sequence (create data files if missing -> load both -> initialize ID
   counters -> top-level Admin/ATM/Exit menu).
 - **`accounts.txt` / `transactions.txt`** - seeded with four demo accounts and a handful of
   transactions so the app is immediately demoable (see README's "Demo accounts" table).
+- **`gui/`** - a full Qt desktop front end (bonus "GUI version" feature) over the exact same
+  `BankService` functions and data files: `MainWindow` + `HomePage`/`AtmLoginPage`/
+  `AtmDashboardPage`/`AdminDashboardPage` + one dialog per form action in `gui/dialogs/`, styled
+  from `theme.h`, with an animated tick confirmation (`SuccessToast`) on successful ATM actions.
+  See the README's "Quick start - desktop GUI" section to build and run it.
 
 ## 3. What's left for you (Adeena) - three self-contained items
 

@@ -6,9 +6,15 @@ Programming in C++) group project. Two screens - an **Admin panel** for bank sta
 on one side is immediately visible on the other.
 
 Built by **Asma Imran** and **Adeena Reham**. See [STATUS.md](STATUS.md) for exactly what's
-done and what's left to build.
+done and what's left to build, and [FOCP_CONCEPTS.md](FOCP_CONCEPTS.md) for how every topic from
+the course's lesson plan shows up somewhere in this code (useful for viva prep).
 
-## Quick start
+There are **two front ends over the exact same account data and business logic**: the required
+console app, and a bonus Qt desktop GUI (the "GUI version" bonus item from the course brief).
+Both read/write the same `accounts.txt`/`transactions.txt`, so an action taken in one is
+immediately visible in the other.
+
+## Quick start - console app (required)
 
 ```bash
 cd asaanbank
@@ -23,6 +29,26 @@ asaanbank.exe
 
 The app reads/writes `accounts.txt` and `transactions.txt` in the `asaanbank/` folder. A small
 demo dataset is already seeded there - see **Demo accounts** below.
+
+## Quick start - desktop GUI (bonus)
+
+Requires Qt 6 (`brew install qt` on macOS) and CMake.
+
+```bash
+cd asaanbank/gui
+mkdir -p build && cd build
+cmake .. -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+cmake --build . -j 4
+cd ../..
+./asaanbank_gui
+```
+
+The GUI binary is built straight into `asaanbank/` so it reads/writes the same data files as the
+console app. It's a clean, card-based interface (home screen -> ATM login/dashboard or Admin
+dashboard) with dialogs for every action, an animated tick confirmation on successful deposits/
+withdrawals/transfers, and the same business rules underneath (see **Architecture** below - the
+GUI calls the exact same `BankService::*` functions the console app does, so nothing is
+duplicated or can drift out of sync).
 
 ## Demo accounts
 
@@ -77,9 +103,19 @@ Checked against the group project brief and our own proposal.
 
 ### Bonus features
 - [x] Automatic account locking after repeated wrong PIN attempts (required lockout, already above)
+- [x] **GUI version** - full Qt desktop app, see "Quick start - desktop GUI" above
 - [ ] Transaction search/filter by category and date - **TODO(Adeena)**, see STATUS.md
 - [ ] Admin review workflow for locked accounts - **TODO(Adeena)**, see STATUS.md
 - [ ] Receipt file generation - **TODO(Adeena)**, see STATUS.md
+
+### A few extra FOCP concepts we made sure to genuinely use
+Not required by the proposal, but the course covers them and we wanted real (not contrived)
+examples of each - see [FOCP_CONCEPTS.md](FOCP_CONCEPTS.md) for the full lesson-by-lesson map:
+- [x] **Recursion** - `Utils::findAccountIndex` is a recursive binary search (`utils.cpp`)
+- [x] **A manual sorting algorithm** - `SmartSave::computeSpendingByCategory` selection-sorts the
+  category breakdown, biggest spender first (`smartsave.cpp`)
+- [x] **A 2-D array / matrix** - the end-of-day summary breaks today's activity down by account
+  type in a real `double[2][2]` matrix (`bankservice.h`/`.cpp`)
 
 ## Project structure
 
@@ -88,19 +124,36 @@ asaanbank/
   main.cpp          entry point, startup + top-level menu
   account.h/.cpp     Account struct
   transaction.h/.cpp Transaction struct
-  utils.h/.cpp        dates, id counters, PIN hashing, shared constants
+  utils.h/.cpp        dates, id counters, PIN hashing, shared constants, recursive account search
   validation.h/.cpp   input and business-rule checks
   ui.h/.cpp           console UI toolkit (colors, tables, masked input, progress bar)
   fileHandler.h/.cpp  accounts.txt / transactions.txt read & write
-  atm.h/.cpp          ATM module
-  smartsave.h/.cpp    SmartSave module
-  admin.h/.cpp        Admin module
+  bankservice.h/.cpp  all business logic (validation + persistence), shared by console AND gui
+  atm.h/.cpp          ATM console screen (input/output only - calls BankService)
+  smartsave.h/.cpp    SmartSave data logic (category totals, goal tracking)
+  admin.h/.cpp        Admin console screen (input/output only - calls BankService)
   receipts.h/.cpp     receipt file generation (bonus, TODO)
   Makefile
   accounts.txt / transactions.txt   seeded demo data
+  gui/                Qt desktop GUI (bonus) - see below
 docs/
   Asaan_Bank_Proposal.pdf   our submitted proposal
   Class_Activity_Brief.pdf  the course brief
+```
+
+### `gui/` structure
+```
+gui/
+  main.cpp                  QApplication entry point, applies the app-wide stylesheet
+  MainWindow.h/.cpp          owns the shared data + a QStackedWidget of pages
+  theme.h                    color palette, QSS stylesheet, drop-shadow helper
+  HomePage.h/.cpp             landing screen (ATM / Admin choice)
+  AtmLoginPage.h/.cpp         account number + PIN login card
+  AtmDashboardPage.h/.cpp     balance card, goal progress, all ATM actions
+  AdminDashboardPage.h/.cpp   accounts table + all Admin actions
+  SuccessToast.h/.cpp         the animated tick-confirmation popup
+  dialogs/                    one small QDialog per form (deposit, transfer, open account, ...)
+  CMakeLists.txt              builds against the same backend .cpp files as the console app
 ```
 
 ## Data files
