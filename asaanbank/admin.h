@@ -1,7 +1,7 @@
 // The Admin (bank staff) screen: account management, PIN/lockout admin,
-// transaction history views, and the end-of-day summary. Everything else
-// is internal to admin.cpp — runAdminMenu() is the only entry point
-// main.cpp needs.
+// transaction history views (plus search/filter), locked-account review,
+// and the end-of-day summary. Everything else is internal to admin.cpp —
+// runAdminMenu() is the only entry point main.cpp needs.
 #pragma once
 #include <vector>
 #include "account.h"

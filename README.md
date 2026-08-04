@@ -52,15 +52,19 @@ duplicated or can drift out of sync).
 
 ## Demo accounts
 
-| Account No. | Holder       | Type    | PIN  | Balance      | Notes                          |
-|-------------|--------------|---------|------|--------------|---------------------------------|
-| 100000      | Asma Imran   | Savings | 1234 | Rs. 17,000   | Has a "Laptop Fund" savings goal (Rs. 5,000 / Rs. 150,000 saved so far) |
-| 100001      | Adeena Reham | Current | 5678 | Rs. 27,000   | Received a transfer from 100000 |
-| 100002      | Ahmed Chaudhry | Savings | 4321 | Rs. 10,000   |                                |
-| 100003      | Emaan Khurram  | Current | 1122 | Rs. 50,000   |                                |
+| Account No. | Holder       | Type    | PIN  | Notes                          |
+|-------------|--------------|---------|------|---------------------------------|
+| 100000      | Asma Imran   | Savings | 1234 | Has a "Laptop Fund" savings goal; the main account used for day-to-day GUI testing |
+| 100001      | Adeena Reham | Current | 5678 | Receives a transfer from 100000 |
+| 100002      | Ahmed Chaudhry | Savings | 4321 |                                |
+| 100003      | Emaan Khurram  | Current | 1122 |                                |
+| 100004      | Sohaib Amir  | Savings | 1212 | Added later while testing transfers/GUI polish - not part of the original proposal's 4-account set, kept because it exercises the "who sent it" transfer display between 100000 and 100004 |
 
-Log into the ATM with any of these to see deposits, a withdrawal, a transfer, and a SmartSave
-goal already in the transaction history.
+Log into the ATM with any of these to see deposits, withdrawals, transfers, and a SmartSave goal
+in the transaction history. Balances aren't listed here on purpose - both `accounts.txt` and
+`transactions.txt` get rewritten by real use (yours, Adeena's, anyone's), so any fixed number
+would go stale after the first login. Treat the data files as a living demo dataset, not a fixed
+fixture.
 
 ## Feature checklist
 
@@ -104,9 +108,9 @@ Checked against the group project brief and our own proposal.
 ### Bonus features
 - [x] Automatic account locking after repeated wrong PIN attempts (required lockout, already above)
 - [x] **GUI version** - full Qt desktop app, see "Quick start - desktop GUI" above
-- [ ] Transaction search/filter by category and date - **TODO(Adeena)**, see STATUS.md
-- [ ] Admin review workflow for locked accounts - **TODO(Adeena)**, see STATUS.md
-- [ ] Receipt file generation - **TODO(Adeena)**, see STATUS.md
+- [x] Transaction search/filter by category and date (console: Admin menu; GUI: Admin dashboard's "Search / Filter" tile)
+- [x] Admin review workflow for locked accounts (console: Admin menu; GUI: Admin dashboard's "Locked Accounts" tile)
+- [x] Receipt file generation - `receipt_<transactionId>.txt` written after every deposit/withdraw/transfer, from either front end
 
 ### A few extra FOCP concepts we made sure to genuinely use
 Not required by the proposal, but the course covers them and we wanted real (not contrived)
@@ -132,7 +136,7 @@ asaanbank/
   atm.h/.cpp          ATM console screen (input/output only - calls BankService)
   smartsave.h/.cpp    SmartSave data logic (category totals, goal tracking)
   admin.h/.cpp        Admin console screen (input/output only - calls BankService)
-  receipts.h/.cpp     receipt file generation (bonus, TODO)
+  receipts.h/.cpp     receipt file generation (bonus)
   Makefile
   accounts.txt / transactions.txt   seeded demo data
   gui/                Qt desktop GUI (bonus) - see below
@@ -149,8 +153,14 @@ gui/
   theme.h                    color palette, QSS stylesheet, drop-shadow helper
   HomePage.h/.cpp             landing screen (ATM / Admin choice)
   AtmLoginPage.h/.cpp         account number + PIN login card
-  AtmDashboardPage.h/.cpp     balance card, goal progress, all ATM actions
-  AdminDashboardPage.h/.cpp   accounts table + all Admin actions
+  AtmDashboardPage.h/.cpp     balance card, quick-action buttons, weekly spend chart,
+                              top categories, recent transactions, all ATM actions
+  AdminDashboardPage.h/.cpp   stat cards, accounts table + all Admin actions
+  BalanceCard.h/.cpp          the custom-painted "credit card" balance panel
+  BarChart.h/.cpp             small reusable hand-painted bar chart (no charting lib)
+  StatCard.h/.cpp             small reusable colored "headline number" panel
+  IconTile.h/.cpp             the colored circular action-tile icon buttons
+  Categories.h                the shared category list used by every category dropdown
   SuccessToast.h/.cpp         the animated tick-confirmation popup
   dialogs/                    one small QDialog per form (deposit, transfer, open account, ...)
   CMakeLists.txt              builds against the same backend .cpp files as the console app
@@ -170,10 +180,16 @@ for course scope, not meant as production-grade cryptography.
 
 ## Division of work
 
-Asma built the full working system (~75%) so it's demoable end-to-end; Adeena's remaining ~25%
-is three self-contained bonus features, already wired into the menus as clearly-marked stubs.
-Full details, including exactly what to implement and how to verify it, are in
-[STATUS.md](STATUS.md).
+Asma built the full working system end-to-end - the required console app, SmartSave, the three
+bonus items (search/filter, locked-account review, receipts) that were originally scoped to
+Adeena, and the entire bonus Qt GUI, including a full visual pass after the first working version
+(replacing gradients with solid colors, a real dashboard with a weekly spend chart + category
+breakdown + recent-transactions list showing who a transfer went to/came from, category dropdowns
+instead of free-text, and a scroll-area fix for the dashboard overflowing on smaller windows).
+See [STATUS.md](STATUS.md) for the full history of what was built when.
+
+Adeena hasn't picked up a piece of this yet. Whatever she adds after pulling is hers to scope -
+this doc doesn't guess at it on her behalf.
 
 *Note: this differs from the division table in our submitted proposal (which split by whole
 module - Asma=ATM, Adeena=Admin). We should update that table before final submission to match

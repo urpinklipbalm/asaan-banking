@@ -2,9 +2,13 @@
 #include <QWidget>
 #include <QLabel>
 #include <QProgressBar>
+#include <QVBoxLayout>
 #include <vector>
 #include "account.h"
 #include "transaction.h"
+
+class BalanceCard;
+class BarChart;
 
 class AtmDashboardPage : public QWidget {
     Q_OBJECT
@@ -25,9 +29,16 @@ private:
 
     QLabel* nameLabel;
     QLabel* accountNumberLabel;
-    QLabel* balanceLabel;
+    BalanceCard* balanceCard;
     QLabel* goalLabel;
     QProgressBar* goalBar;
+
+    // The "real dashboard" section below the balance card: this week's
+    // spend trend, a top-categories breakdown, and a recent-transactions
+    // list - all rebuilt from live data each refresh().
+    BarChart* weeklyChart;
+    QVBoxLayout* categoriesListLayout;
+    QVBoxLayout* recentListLayout;
 
     Account& currentAccount();
     void refresh();
@@ -38,5 +49,4 @@ private:
     void onMiniStatement();
     void onChangePin();
     void onSetGoal();
-    void onMySpending();
 };

@@ -3,6 +3,7 @@
 #pragma once
 #include <QDialog>
 #include <QLineEdit>
+#include <QComboBox>
 
 class AmountCategoryDialog : public QDialog {
     Q_OBJECT
@@ -16,7 +17,7 @@ public:
 
 private:
     QLineEdit* amountEdit;
-    QLineEdit* categoryEdit;
+    QComboBox* categoryCombo;
 
     void onAccept();
     double amount = 0.0;

@@ -1,4 +1,5 @@
 #include "TransferDialog.h"
+#include "../Categories.h"
 #include <QFormLayout>
 #include <QVBoxLayout>
 #include <QDialogButtonBox>
@@ -12,13 +13,17 @@ TransferDialog::TransferDialog(QWidget* parent) : QDialog(parent) {
     destEdit->setPlaceholderText("e.g. 100001");
     amountEdit = new QLineEdit(this);
     amountEdit->setPlaceholderText("e.g. 500.00");
-    categoryEdit = new QLineEdit(this);
-    categoryEdit->setPlaceholderText("optional - e.g. rent, gift");
+
+    categoryCombo = new QComboBox(this);
+    categoryCombo->setEditable(true);
+    categoryCombo->addItems(Categories::standard());
+    categoryCombo->setCurrentText("general");
+    categoryCombo->lineEdit()->setPlaceholderText("pick a category or type your own");
 
     auto* form = new QFormLayout();
     form->addRow("Destination account number:", destEdit);
     form->addRow("Amount:", amountEdit);
-    form->addRow("Category (optional):", categoryEdit);
+    form->addRow("Category (optional):", categoryCombo);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
 
@@ -45,7 +50,7 @@ void TransferDialog::onAccept() {
     }
     destAccount = dest;
     amount = value;
-    category = categoryEdit->text().trimmed();
+    category = categoryCombo->currentText().trimmed();
     accept();
 }
 

@@ -20,6 +20,10 @@ add_executable(asaanbank_gui
     AtmDashboardPage.cpp
     AdminDashboardPage.cpp
     SuccessToast.cpp
+    BalanceCard.cpp
+    IconTile.cpp
+    StatCard.cpp
+    BarChart.cpp
     dialogs/AmountCategoryDialog.cpp
     dialogs/TransferDialog.cpp
     dialogs/ChangePinDialog.cpp

@@ -1,4 +1,5 @@
 #include "AmountCategoryDialog.h"
+#include "../Categories.h"
 #include <QFormLayout>
 #include <QVBoxLayout>
 #include <QDialogButtonBox>
@@ -12,12 +13,20 @@ AmountCategoryDialog::AmountCategoryDialog(const QString& title, const QString& 
 
     amountEdit = new QLineEdit(this);
     amountEdit->setPlaceholderText("e.g. 500.00");
-    categoryEdit = new QLineEdit(this);
-    categoryEdit->setPlaceholderText("optional - e.g. food, rent, savings");
+
+    // Editable combo box: pick a standard category from the dropdown, or
+    // type a custom one - either way it feeds the same category field the
+    // "My Spending" charts group by, so most transactions land in one of
+    // the picker's buckets instead of a dozen near-duplicate free-text tags.
+    categoryCombo = new QComboBox(this);
+    categoryCombo->setEditable(true);
+    categoryCombo->addItems(Categories::standard());
+    categoryCombo->setCurrentText("general"); // a real default instead of a blank field
+    categoryCombo->lineEdit()->setPlaceholderText("pick a category or type your own");
 
     auto* form = new QFormLayout();
     form->addRow(amountLabel, amountEdit);
-    form->addRow("Category (optional):", categoryEdit);
+    form->addRow("Category (optional):", categoryCombo);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
 
@@ -37,7 +46,7 @@ void AmountCategoryDialog::onAccept() {
         return;
     }
     amount = value;
-    category = categoryEdit->text().trimmed();
+    category = categoryCombo->currentText().trimmed();
     accept();
 }
 

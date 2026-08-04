@@ -1,8 +1,6 @@
-// Bonus feature (owned by Adeena, see STATUS.md item 3): write a short
-// receipt to its own text file after every successful ATM transaction.
-// The function signature and every call site already exist and already
-// compile against the stub body in receipts.cpp — only the body needs
-// filling in.
+// Bonus feature: writes a short text receipt to its own file after every
+// successful ATM transaction. Every call site (deposit, withdraw, both
+// legs of a transfer) lives in bankservice.cpp.
 #pragma once
 #include "account.h"
 #include "transaction.h"

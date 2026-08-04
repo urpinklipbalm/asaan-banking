@@ -1,11 +1,32 @@
 #include "receipts.h"
+#include "utils.h"
+#include <fstream>
 
-// TODO(Adeena): See STATUS.md, item 3 ("Receipt file generation").
-// Format a short text receipt (bank name, transaction ID, masked account
-// number, type, amount, category, timestamp, resulting balance - never the
-// PIN) and write it to "receipt_<transactionId>.txt". Every call site
-// (deposit, withdraw, both transfer legs) already exists in atm.cpp and
-// already compiles against this empty stub.
-void Receipts::writeReceipt(const Transaction& /*t*/, const Account& /*acc*/) {
-    // Intentionally left blank for now.
+namespace {
+
+// Masks all but the last 3 digits of an account number, e.g. "100007" -> "***007".
+std::string maskAccountNumber(long accountNumber) {
+    std::string full = Utils::formatAccountNumber(accountNumber);
+    if (full.size() <= 3) return full;
+    return std::string(full.size() - 3, '*') + full.substr(full.size() - 3);
+}
+
+} // namespace
+
+void Receipts::writeReceipt(const Transaction& t, const Account& acc) {
+    std::ofstream file("receipt_" + std::to_string(t.transactionId) + ".txt");
+    file << "========================================\n";
+    file << "     ASAAN BANK - TRANSACTION RECEIPT\n";
+    file << "========================================\n";
+    file << "Transaction ID:    " << t.transactionId << "\n";
+    file << "Account Number:    " << maskAccountNumber(acc.accountNumber) << "\n";
+    file << "Account Holder:    " << acc.holderName << "\n";
+    file << "Type:              " << transactionTypeToString(t.type) << "\n";
+    file << "Amount:            " << Utils::formatCurrency(t.amount) << "\n";
+    file << "Category:          " << t.category << "\n";
+    file << "Date/Time:         " << t.timestamp << "\n";
+    file << "Resulting Balance: " << Utils::formatCurrency(t.resultingBalance) << "\n";
+    file << "========================================\n";
+    file << "     Thank you for banking with us!\n";
+    file << "========================================\n";
 }

@@ -1,6 +1,7 @@
 #pragma once
 #include <QDialog>
 #include <QLineEdit>
+#include <QComboBox>
 
 class TransferDialog : public QDialog {
     Q_OBJECT
@@ -13,7 +14,7 @@ public:
 private:
     QLineEdit* destEdit;
     QLineEdit* amountEdit;
-    QLineEdit* categoryEdit;
+    QComboBox* categoryCombo;
 
     void onAccept();
     long destAccount = 0;

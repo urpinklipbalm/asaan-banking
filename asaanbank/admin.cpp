@@ -7,6 +7,7 @@
 #include "validation.h"
 #include "bankservice.h"
 #include <iostream>
+#include <cctype>
 
 namespace {
 
@@ -151,26 +152,83 @@ void endOfDaySummary(std::vector<Account>& accounts, const std::vector<Transacti
                << "        " << Utils::formatCurrency(s.byTypeMatrix[1][1]) << "\n";
 }
 
-// --- Bonus features left for Adeena (see STATUS.md) ------------------------
+// --- Bonus features ---------------------------------------------------
 
-// TODO(Adeena): See STATUS.md, item 1 ("Transaction search/filter").
-// Filter `transactions` by category and/or date range (use
-// Validation::isValidDateString for the date input) and display the
-// results with UI::printTransactionsTable - both already exist, this is
-// pure filter-and-display logic.
-void searchFilterTransactions(std::vector<Transaction>& /*transactions*/) {
-    UI::printHeader("Search / Filter Transactions");
-    UI::printInfo("Coming soon - see STATUS.md item 1 for what's left to build here.");
+// Lowercases a copy of s, for case-insensitive category matching.
+std::string toLowerCopy(const std::string& s) {
+    std::string out = s;
+    for (char& c : out) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return out;
 }
 
-// TODO(Adeena): See STATUS.md, item 2 ("Review locked accounts").
-// List every account where failedPinAttempts >= MAX_PIN_ATTEMPTS (from
-// utils.h) using UI::printAccountsTable, then let the admin pick one and
-// call BankService::resetPinAndClearLockout() (already implemented above)
-// to unlock it.
-void reviewLockedAccounts(std::vector<Account>& /*accounts*/) {
+// Filters transactions by an optional category substring (case-insensitive)
+// and/or an optional "YYYY-MM-DD" date range, then displays the results.
+void searchFilterTransactions(std::vector<Transaction>& transactions) {
+    UI::printHeader("Search / Filter Transactions");
+
+    std::string category = UI::readLine("  Category contains (Enter to skip): ");
+
+    std::string fromDate;
+    do {
+        fromDate = UI::readLine("  From date YYYY-MM-DD (Enter to skip): ");
+        if (!fromDate.empty() && !Validation::isValidDateString(fromDate))
+            UI::printError("Enter a valid date (YYYY-MM-DD) or leave blank.");
+    } while (!fromDate.empty() && !Validation::isValidDateString(fromDate));
+
+    std::string toDate;
+    do {
+        toDate = UI::readLine("  To date YYYY-MM-DD (Enter to skip): ");
+        if (!toDate.empty() && !Validation::isValidDateString(toDate))
+            UI::printError("Enter a valid date (YYYY-MM-DD) or leave blank.");
+    } while (!toDate.empty() && !Validation::isValidDateString(toDate));
+
+    std::string categoryLower = toLowerCopy(category);
+    std::vector<Transaction> matches;
+    for (const Transaction& t : transactions) {
+        if (!category.empty() && toLowerCopy(t.category).find(categoryLower) == std::string::npos) continue;
+        std::string date = t.timestamp.substr(0, 10); // first 10 chars of "YYYY-MM-DD HH:MM:SS"
+        if (!fromDate.empty() && date < fromDate) continue;
+        if (!toDate.empty() && date > toDate) continue;
+        matches.push_back(t);
+    }
+
+    if (matches.empty()) UI::printInfo("No transactions match those filters.");
+    else UI::printTransactionsTable(matches);
+}
+
+// Lists every account currently locked out (failedPinAttempts >=
+// MAX_PIN_ATTEMPTS), then lets the admin pick one and unlock it by setting
+// a fresh PIN (reuses the same BankService call as a manual PIN reset).
+void reviewLockedAccounts(std::vector<Account>& accounts) {
     UI::printHeader("Review Locked Accounts");
-    UI::printInfo("Coming soon - see STATUS.md item 2 for what's left to build here.");
+
+    std::vector<Account> locked;
+    for (const Account& acc : accounts) {
+        if (acc.failedPinAttempts >= MAX_PIN_ATTEMPTS) locked.push_back(acc);
+    }
+
+    if (locked.empty()) {
+        UI::printInfo("No locked accounts right now.");
+        return;
+    }
+
+    UI::printAccountsTable(locked);
+
+    int idx = promptSelectAccount(accounts, "  Account number to unlock: ");
+    if (idx == -1) return;
+    if (accounts[idx].failedPinAttempts < MAX_PIN_ATTEMPTS) {
+        UI::printError("That account isn't locked.");
+        return;
+    }
+
+    std::string newPin;
+    do {
+        newPin = UI::readMaskedInput("  New PIN (" + std::to_string(PIN_LENGTH) + " digits): ");
+        if (!Validation::isValidPin(newPin)) UI::printError("PIN must be exactly " + std::to_string(PIN_LENGTH) + " digits.");
+    } while (!Validation::isValidPin(newPin));
+
+    BankService::Result r = BankService::resetPinAndClearLockout(accounts[idx], accounts, newPin);
+    if (r.success) UI::printSuccess(r.message); else UI::printError(r.message);
 }
 
 } // namespace

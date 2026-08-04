@@ -4,8 +4,8 @@
 #pragma once
 #include <QString>
 #include <QWidget>
-#include <QGraphicsDropShadowEffect>
 #include <QColor>
+#include <QGraphicsDropShadowEffect>
 
 namespace Theme {
 
@@ -25,36 +25,54 @@ inline const QString Danger      = "#DC2626";
 inline const QString Warning     = "#D97706";
 
 // Gives a card/tile a soft drop shadow so it reads as "lifted" off the
-// page - the one bit of visual polish QSS alone can't express.
+// page, the way the reference fintech app screenshots do - QSS alone
+// can't express a real blurred shadow. Safe to use here because
+// MainWindow switches pages instantly (no QGraphicsOpacityEffect on the
+// page itself) - a widget's own QGraphicsEffect is only unstable when
+// it's nested inside another widget's QGraphicsEffect.
 inline void applyCardShadow(QWidget* widget) {
     auto* shadow = new QGraphicsDropShadowEffect(widget);
-    shadow->setBlurRadius(28);
-    shadow->setOffset(0, 6);
-    shadow->setColor(QColor(21, 42, 77, 40)); // translucent navy
+    shadow->setBlurRadius(32);
+    shadow->setOffset(0, 8);
+    shadow->setColor(QColor(21, 42, 77, 45)); // translucent navy
     widget->setGraphicsEffect(shadow);
 }
 
 inline QString stylesheet() {
     return R"(
+        /* IMPORTANT: background-color is only ever set on top-level
+           containers (windows, dialogs, our page classes) - never on the
+           generic QWidget selector. Styling QWidget's background paints
+           every single child widget (every QLabel, every layout spacer)
+           with its own opaque rectangle, which is what breaks a colored
+           header bar into a patchwork of mismatched boxes. Labels/buttons
+           stay transparent by default and simply show whatever they're
+           sitting on. */
         QWidget {
-            background-color: #F1F5F9;
             color: #1E293B;
             font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
             font-size: 14px;
         }
-        QMainWindow, QDialog { background-color: #F1F5F9; }
+        QMainWindow, QDialog, QStackedWidget,
+        HomePage, AtmLoginPage, AtmDashboardPage, AdminDashboardPage {
+            background-color: #F1F5F9;
+        }
+        QLabel { background: transparent; }
 
-        /* Cards: any frame with objectName "Card" gets the elevated-panel look */
+        /* Cards: any frame with objectName "Card" gets the elevated-panel
+           look. The actual shadow is a QGraphicsDropShadowEffect applied
+           in code (see Theme::applyCardShadow) - this border is just the
+           crisp edge that sits on top of it. */
         QFrame#Card {
             background-color: #FFFFFF;
-            border: 1px solid #E2E8F0;
-            border-radius: 14px;
+            border: 1px solid #E7ECF3;
+            border-radius: 18px;
         }
         QFrame#HeaderBar {
             background-color: #152A4D;
             border: none;
         }
-        QFrame#HeaderBar QLabel { color: #FFFFFF; }
+        QFrame#HeaderBar QLabel { color: #FFFFFF; background: transparent; }
 
         QLabel#TitleLabel   { font-size: 26px; font-weight: 700; color: #152A4D; }
         QLabel#SubtitleLabel{ font-size: 13px; color: #64748B; }
@@ -64,11 +82,23 @@ inline QString stylesheet() {
         QLabel#ErrorLabel   { color: #DC2626; font-weight: 600; }
         QLabel#SuccessLabel { color: #16A34A; font-weight: 600; }
 
+        /* A small rounded "eyebrow" tag - sits above a section's content
+           the way the reference dashboards label a block before its main
+           number/table (e.g. a colored pill reading "TOTAL BALANCE"). */
+        QLabel#EyebrowLabel {
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748B;
+            background-color: #EEF2F7;
+            border-radius: 10px;
+            padding: 3px 12px;
+        }
+
         QPushButton {
             background-color: #1FB6A6;
             color: white;
             border: none;
-            border-radius: 8px;
+            border-radius: 10px;
             padding: 10px 18px;
             font-weight: 600;
         }
@@ -84,35 +114,95 @@ inline QString stylesheet() {
         }
         QPushButton#SecondaryButton:hover { background-color: #E2E8F0; }
 
-        QPushButton#DangerButton { background-color: #DC2626; }
-        QPushButton#DangerButton:hover { background-color: #B91C1C; }
+        QPushButton#DangerButton { background-color: #C0392B; }
+        QPushButton#DangerButton:hover { background-color: #A93226; }
 
         QPushButton#NavTile {
             background-color: #FFFFFF;
             color: #152A4D;
-            border: 1px solid #E2E8F0;
-            border-radius: 12px;
+            border: 2px solid #E2E8F0;
+            border-radius: 20px;
             padding: 18px;
-            font-size: 15px;
-            font-weight: 600;
-            text-align: left;
+            font-size: 17px;
+            font-weight: 700;
         }
-        QPushButton#NavTile:hover { border: 1px solid #1FB6A6; background-color: #F0FDFB; }
+        QPushButton#NavTile:hover {
+            border: 2px solid #1FB6A6;
+            background-color: #F0FDFB;
+        }
 
-        QLineEdit, QComboBox, QTextEdit {
+        QLineEdit, QComboBox, QDateEdit, QTextEdit {
             border: 1px solid #CBD5E1;
             border-radius: 6px;
             padding: 8px 10px;
             background: white;
             selection-background-color: #1FB6A6;
         }
-        QLineEdit:focus, QComboBox:focus { border: 2px solid #1FB6A6; }
-        QComboBox::drop-down { border: none; width: 24px; }
+        QLineEdit:focus, QComboBox:focus, QDateEdit:focus { border: 2px solid #1FB6A6; }
+        QDateEdit::drop-down {
+            border: none;
+            border-left: 1px solid #CBD5E1;
+            width: 28px;
+            background-color: #EEF2F7;
+            border-top-right-radius: 5px;
+            border-bottom-right-radius: 5px;
+        }
+        /* QDateEdit's calendar popup is a whole separate native widget
+           (QCalendarWidget) that ignores the rules above - style it
+           explicitly, including its Qt-internal navigation bar object
+           name, or it falls back to the OS's dark popup like the combo
+           boxes did. */
+        QCalendarWidget QWidget { background-color: white; alternate-background-color: #F1F5F9; }
+        QCalendarWidget QToolButton {
+            background-color: white;
+            color: #152A4D;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 8px;
+        }
+        QCalendarWidget QToolButton:hover { background-color: #F0FDFB; }
+        QCalendarWidget QMenu { background-color: white; color: #152A4D; }
+        QCalendarWidget QAbstractItemView:enabled {
+            background-color: white;
+            color: #1E293B;
+            selection-background-color: #1FB6A6;
+            selection-color: white;
+            outline: none;
+        }
+        QCalendarWidget QAbstractItemView:disabled { color: #CBD5E1; }
+        QCalendarWidget #qt_calendar_navigationbar { background-color: #152A4D; }
+        /* Give the dropdown button its own visibly distinct region (not
+           just a bare arrow) so an editable combo box reads unmistakably
+           as "pick from a list", not as a plain text field. */
+        QComboBox::drop-down {
+            border: none;
+            border-left: 1px solid #CBD5E1;
+            width: 28px;
+            background-color: #EEF2F7;
+            border-top-right-radius: 5px;
+            border-bottom-right-radius: 5px;
+        }
+        QComboBox::down-arrow { width: 10px; height: 10px; }
+        /* Without this, the popup list falls back to the OS's native
+           (dark, on macOS) menu styling, which clashes hard with the
+           rest of the app's light theme. */
+        QComboBox QAbstractItemView {
+            background-color: white;
+            color: #1E293B;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            padding: 4px;
+            outline: none;
+            selection-background-color: #1FB6A6;
+            selection-color: white;
+        }
+        QComboBox QAbstractItemView::item { padding: 6px 10px; min-height: 22px; }
 
         QTableWidget {
             background: white;
-            border: 1px solid #E2E8F0;
-            border-radius: 10px;
+            border: 1px solid #E7ECF3;
+            border-radius: 14px;
             gridline-color: #F1F5F9;
             selection-background-color: #D6F5F0;
             selection-color: #152A4D;
@@ -120,11 +210,11 @@ inline QString stylesheet() {
         QHeaderView::section {
             background-color: #152A4D;
             color: white;
-            padding: 8px;
+            padding: 10px 8px;
             border: none;
             font-weight: 600;
         }
-        QTableWidget::item { padding: 4px; }
+        QTableWidget::item { padding: 6px 4px; }
 
         QProgressBar {
             border: 1px solid #E2E8F0;
