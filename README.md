@@ -188,9 +188,3 @@ breakdown + recent-transactions list showing who a transfer went to/came from, c
 instead of free-text, and a scroll-area fix for the dashboard overflowing on smaller windows).
 See [STATUS.md](STATUS.md) for the full history of what was built when.
 
-Adeena hasn't picked up a piece of this yet. Whatever she adds after pulling is hers to scope -
-this doc doesn't guess at it on her behalf.
-
-*Note: this differs from the division table in our submitted proposal (which split by whole
-module - Asma=ATM, Adeena=Admin). We should update that table before final submission to match
-what actually happened.*

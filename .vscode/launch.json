@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "C/C++ Runner: Debug Session",
+      "type": "lldb",
+      "request": "launch",
+      "args": [],
+      "cwd": "/Users/asma/Desktop/all/nust/junior/summer26/focp/project/asaanbank",
+      "program": "/Users/asma/Desktop/all/nust/junior/summer26/focp/project/asaanbank/build/Debug/outDebug"
+    }
+  ]
+}
